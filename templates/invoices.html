@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>Coffee MR7 - سجل الفواتير السابقة</title>
+    <style>
+        body { 
+            font-family: Tahoma, sans-serif; 
+            background: #f4f6f9; 
+            margin: 0; 
+            padding: 0; 
+            color: #333;
+        }
+        header { background-color: #1b4d3e; color: white; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        .header-title { font-size: 20px; font-weight: bold; letter-spacing: 1px; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        .nav-btn { background: #2e8b57; color: white; border: none; padding: 8px 14px; border-radius: 5px; cursor: pointer; text-decoration: none; font-weight: bold; font-size: 13px; transition: 0.2s; }
+        .nav-btn:hover { background: #228b22; }
+        
+        .container { max-width: 1200px; margin: 20px auto; padding: 20px; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        
+        .search-bar { display: flex; gap: 15px; margin-bottom: 20px; align-items: center; }
+        .search-bar input { padding: 8px 12px; font-size: 14px; border: 1px solid #ccc; border-radius: 4px; width: 250px; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #e0e0e0; padding: 10px; text-align: center; font-size: 13px; }
+        th { background-color: #1b4d3e; color: white; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        
+        .btn-print { background: #17a2b8; color: white; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: 12px; font-weight: bold; }
+        .btn-print:hover { background: #138496; }
+        .btn-del { background: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: 12px; font-weight: bold; }
+        .btn-del:hover { background: #c82333; }
+
+        /* تنسيق إيصال الطباعة الحراري المخفي عن الشاشة والظاهر عند الطباعة فقط */
+        @media print {
+            body * { visibility: hidden; }
+            #printableReceipt, #printableReceipt * { visibility: visible; }
+            #printableReceipt { position: absolute; left: 0; top: 0; width: 80mm; font-family: monospace; padding: 10px; }
+        }
+        .receipt-box { display: none; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-title">
+            📁 سجل الفواتير السابقة - Coffee MR7
+        </div>
+        <div>
+            <a href="/" class="nav-btn">🔙 العودة لشاشة الكاشير</a>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="🔍 بحث برقم الفاتورة، الطاولة، أو اسم العميل..." onkeyup="filterInvoices()">
+        </div>
+
+        <table id="invoicesTable">
+            <thead>
+                <tr>
+                    <th>رقم الفاتورة</th>
+                    <th>رقم الطاولة</th>
+                    <th>اسم العميل</th>
+                    <th>الإجمالي الفرعي</th>
+                    <th>الخصم</th>
+                    <th>الخدمة</th>
+                    <th>الإجمالي النهائي</th>
+                    <th>طريقة الدفع</th>
+                    <th>التاريخ والوقت</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inv in invoices %}
+                <tr>
+                    <td><strong>{{ inv[1] }}</strong></td>
+                    <td>طاولة {{ inv[2] }}</td>
+                    <td>{{ inv[3] }}</td>
+                    <td>{{ inv[4] }} ج.م</td>
+                    <td>{{ inv[5] }} ج.م</td>
+                    <td>{{ inv[6] }} ج.م</td>
+                    <td><strong style="color: #28a745;">{{ inv[7] }} ج.م</strong></td>
+                    <td>{{ inv[8] }}</td>
+                    <td>{{ inv[11] }}</td>
+                    <td>
+                        <button type="button" class="btn-print" onclick="printExistingInvoice('{{ inv[1] }}', '{{ inv[2] }}', '{{ inv[3] }}', '{{ inv[4] }}', '{{ inv[5] }}', '{{ inv[6] }}', '{{ inv[7] }}', '{{ inv[11] }}')">🖨️ إعادة طباعة</button>
+                        <button type="button" class="btn-del" onclick="deleteInvoice({{ inv[0] }})">🗑️ حذف</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- نافذة إيصال الطباعة الحراري -->
+    <div id="printableReceipt" class="receipt-box">
+        <div style="text-align: center; font-weight: bold; font-size: 16px;">☕ COFFEE MR7 ☕</div>
+        <div style="text-align: center; font-size: 11px; margin-bottom: 5px;">نظام إدارة الكافيه الذكي</div>
+        <hr style="border-top: 1px dashed #000;">
+        <div id="recInfo" style="font-size: 12px; margin-bottom: 5px;"></div>
+        <hr style="border-top: 1px dashed #000;">
+        <div id="recTotals" style="font-size: 12px; margin-top: 5px;"></div>
+        <hr style="border-top: 1px dashed #000;">
+        <div style="text-align: center; font-size: 11px; margin-top: 10px;">شكراً لزيارتكم كافيه MR7 ♥</div>
+    </div>
+
+    <script>
+        // ميزة البحث الفوري
+        function filterInvoices() {
+            let input = document.getElementById("searchInput").value.toLowerCase();
+            let table = document.getElementById("invoicesTable");
+            let tr = table.getElementsByTagName("tr");
+
+            for (let i = 1; i < tr.length; i++) {
+                let tdInv = tr[i].getElementsByTagName("td")[0];
+                let tdTable = tr[i].getElementsByTagName("td")[1];
+                let tdCust = tr[i].getElementsByTagName("td")[2];
+                
+                if (tdInv || tdTable || tdCust) {
+                    let txtInv = tdInv.textContent || tdInv.innerText;
+                    let txtTable = tdTable.textContent || tdTable.innerText;
+                    let txtCust = tdCust.textContent || tdCust.innerText;
+                    
+                    if (txtInv.toLowerCase().indexOf(input) > -1 || txtTable.toLowerCase().indexOf(input) > -1 || txtCust.toLowerCase().indexOf(input) > -1) {
+                        tr[i].style.display = "";
+                    } else {
+                        tr[i].style.display = "none";
+                    }
+                }
+            }
+        }
+
+        // حذف فاتورة
+        function deleteInvoice(invId) {
+            if(confirm("هل أنت متأكد من حذف هذه الفاتورة من السجل؟")) {
+                fetch("/delete_invoice/" + invId, {
+                    method: "POST"
+                }).then(res => res.json()).then(data => {
+                    if(data.success) {
+                        location.reload();
+                    } else {
+                        alert("حدث خطأ أثناء الحذف");
+                    }
+                });
+            }
+        }
+
+        // إعادة طباعة الفاتورة الحرارية
+        function printExistingInvoice(invNum, tableNum, custName, subtotal, discount, service, total, dateTime) {
+            let infoHtml = `
+                رقم الفاتورة: ${invNum}<br>
+                الطاولة: طاولة ${tableNum}<br>
+                العميل: ${custName}<br>
+                التاريخ: ${dateTime}
+            `;
+            let totalsHtml = `
+                الإجمالي الفرعي: ${subtotal} ج.م<br>
+                الخصم: ${discount} ج.م<br>
+                الخدمة: ${service} ج.م<br>
+                <strong>الإجمالي النهائي: ${total} ج.م</strong>
+            `;
+            
+            document.getElementById("recInfo").innerHTML = infoHtml;
+            document.getElementById("recTotals").innerHTML = totalsHtml;
+            
+            document.getElementById("printableReceipt").style.display = "block";
+            window.print();
+            document.getElementById("printableReceipt").style.display = "none";
+        }
+    </script>
+</body>
+</html>
