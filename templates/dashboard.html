@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>Coffee MR7 - لوحة التحكم وتقارير المبيعات</title>
+    <style>
+        body { 
+            font-family: Tahoma, sans-serif; 
+            background: #f4f6f9; 
+            margin: 0; 
+            padding: 0; 
+            color: #333;
+        }
+        header { background-color: #1b4d3e; color: white; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        .header-title { font-size: 20px; font-weight: bold; letter-spacing: 1px; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        .nav-btn { background: #2e8b57; color: white; border: none; padding: 8px 14px; border-radius: 5px; cursor: pointer; text-decoration: none; font-weight: bold; font-size: 13px; transition: 0.2s; }
+        .nav-btn:hover { background: #228b22; }
+        
+        .container { max-width: 1200px; margin: 20px auto; padding: 20px; }
+        
+        /* بطاقات الإحصائيات */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 25px; }
+        .stat-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); text-align: center; border-top: 4px solid #1b4d3e; }
+        .stat-title { font-size: 13px; color: #666; margin-bottom: 8px; font-weight: bold; }
+        .stat-value { font-size: 22px; font-weight: bold; color: #1b4d3e; }
+        
+        /* جدول أحدث الفواتير */
+        .card-section { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+        .card-section h3 { margin-top: 0; color: #1b4d3e; border-bottom: 2px solid #1b4d3e; padding-bottom: 8px; font-size: 16px; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #e0e0e0; padding: 10px; text-align: center; font-size: 13px; }
+        th { background-color: #f1f3f5; color: #333; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-title">
+            📊 لوحة التحكم وإحصائيات المبيعات - Coffee MR7
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <a href="/" class="nav-btn">☕ شاشة الكاشير</a>
+            <a href="/invoices" class="nav-btn">📁 سجل الفواتير</a>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- بطاقات مؤشرات الأداء الرئيسية -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-title">إجمالي المبيعات</div>
+                <div class="stat-value" style="color: #28a745;">{{ "%.2f"|format(total_sales) }} ج.م</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-title">إجمالي الفواتير</div>
+                <div class="stat-value">{{ total_invoices }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-title">متوسط قيمة الفاتورة</div>
+                <div class="stat-value">{{ "%.2f"|format(avg_order) }} ج.م</div>
+            </div>
+            <div class="stat-card" style="border-top-color: #fd7e14;">
+                <div class="stat-title">الطاولات المشغولة حالياً</div>
+                <div class="stat-value" style="color: #fd7e14;">{{ occupied_tables }} / 10</div>
+            </div>
+        </div>
+
+        <!-- جدول أحدث الفواتير المسجلة -->
+        <div class="card-section">
+            <h3>📌 أحدث الفواتير المسجلة في النظام</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>رقم الفاتورة</th>
+                        <th>رقم الطاولة</th>
+                        <th>اسم العميل</th>
+                        <th>الإجمالي النهائي</th>
+                        <th>طريقة الدفع</th>
+                        <th>التاريخ والوقت</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inv in recent_invoices %}
+                    <tr>
+                        <td><strong>{{ inv[0] }}</strong></td>
+                        <td>طاولة {{ inv[1] }}</td>
+                        <td>{{ inv[2] }}</td>
+                        <td><strong style="color: #28a745;">{{ inv[3] }} ج.م</strong></td>
+                        <td>{{ inv[4] }}</td>
+                        <td>{{ inv[5] }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" style="padding: 20px; color: #777;">لا توجد فواتير مسجلة حتى الآن.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</body>
+</html>
