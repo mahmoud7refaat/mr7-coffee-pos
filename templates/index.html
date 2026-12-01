@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>Coffee MR7 - نظام إدارة الكافيه الذكي</title>
+    <style>
+        body { 
+            font-family: Tahoma, sans-serif; 
+            background: #f4f6f9; 
+            margin: 0; 
+            padding: 0; 
+            color: #333;
+        }
+        header { background-color: #1b4d3e; color: white; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        .header-title { font-size: 20px; font-weight: bold; letter-spacing: 1px; font-family: 'Segoe UI', Tahoma, sans-serif; display: flex; align-items: center; gap: 10px; }
+        .header-btns { display: flex; gap: 10px; align-items: center; }
+        .nav-btn { background: #2e8b57; color: white; border: none; padding: 8px 14px; border-radius: 5px; cursor: pointer; text-decoration: none; font-weight: bold; font-size: 13px; transition: 0.2s; }
+        .nav-btn:hover { background: #228b22; }
+        .dash-btn { background: #ffc107; color: #333; border: none; padding: 8px 14px; border-radius: 5px; cursor: pointer; text-decoration: none; font-weight: bold; font-size: 13px; transition: 0.2s; }
+        .dash-btn:hover { background: #e0a800; }
+        .logout-btn { background: #b22222; color: white; border: none; padding: 8px 14px; border-radius: 5px; cursor: pointer; text-decoration: none; font-weight: bold; font-size: 13px; }
+        .logout-btn:hover { background: #a01c1c; }
+        
+        .info-bar { background: #ffffff; padding: 12px 20px; display: flex; gap: 20px; align-items: center; font-weight: bold; font-size: 14px; flex-wrap: wrap; border-bottom: 1px solid #ddd; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .info-bar input { padding: 6px; text-align: center; font-size: 14px; border: 1px solid #ccc; border-radius: 4px; }
+        .info-bar input#invoiceNum { width: 70px; }
+        .info-bar input#customerName { width: 160px; }
+
+        /* أزرار الطاولات الذكية */
+        .tables-container { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+        .table-btn { background: #28a745; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 12px; transition: 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .table-btn.busy { background: #fd7e14; }
+        .table-btn.active { border: 2px solid #111; transform: scale(1.05); }
+
+        .main-container { display: flex; padding: 15px; gap: 15px; height: calc(100vh - 130px); box-sizing: border-box; }
+        
+        /* قائمة الأصناف */
+        .menu-panel { width: 30%; background: #ffffff; border: 1px solid #ddd; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 6px rgba(0,0,0,0.05); height: 100%; box-sizing: border-box; }
+        .menu-panel h3 { margin-top: 0; color: #1b4d3e; text-align: center; border-bottom: 2px solid #1b4d3e; padding-bottom: 8px; font-size: 15px; }
+        
+        /* أزرار تصنيفات القائمة (Category Tabs) */
+        .category-tabs { display: flex; gap: 4px; margin-bottom: 8px; overflow-x: auto; padding-bottom: 4px; }
+        .cat-tab { background: #e9ecef; color: #495057; border: none; padding: 5px 10px; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; white-space: nowrap; transition: 0.2s; }
+        .cat-tab:hover { background: #ced4da; }
+        .cat-tab.active-cat { background: #1b4d3e; color: white; }
+
+        /* قسم الأكثر مبيعاً */
+        .bestseller-box { background: #e8f5e9; border: 1px dashed #2e8b57; padding: 6px; border-radius: 6px; margin-bottom: 8px; }
+        .bestseller-title { font-size: 11px; font-weight: bold; color: #2e8b57; margin-bottom: 4px; text-align: center; }
+        .bestseller-btns { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+        .bs-btn { background: #ffc107; color: #333; border: none; padding: 5px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; }
+        .bs-btn:hover { background: #e0a800; }
+
+        /* شبكة الأصناف العصرية (Grid Cards) */
+        .menu-items-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            overflow-y: auto;
+            max-height: calc(100vh - 400px);
+            padding: 2px;
+            margin-bottom: 8px;
+        }
+
+        .menu-card {
+            position: relative;
+            background: linear-gradient(135deg, #1b4d3e, #2e8b57);
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: transform 0.15s;
+        }
+
+        .menu-card:hover { transform: translateY(-2px); }
+
+        .card-main-btn {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: white;
+            padding: 10px 6px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .card-name { font-size: 12px; font-weight: bold; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
+        .card-price { background: #d4af37; color: #111; padding: 2px 6px; border-radius: 8px; font-size: 10px; font-weight: bold; }
+        .card-del-btn {
+            position: absolute; top: 2px; left: 2px; background: rgba(178, 34, 34, 0.9); color: white; border: none; width: 16px; height: 16px; border-radius: 50%; font-size: 9px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+
+        /* نموذج إضافة صنف جديد */
+        .add-item-form { background: #f9f9f9; padding: 8px; border-radius: 6px; border: 1px solid #ccc; }
+        .add-item-form input, .add-item-form select { width: 100%; padding: 5px; margin: 3px 0; box-sizing: border-box; font-size: 12px; border: 1px solid #ccc; border-radius: 3px; }
+        .add-item-form button { background: #1b4d3e; color: white; border: none; width: 100%; padding: 6px; border-radius: 3px; font-weight: bold; cursor: pointer; font-size: 12px; margin-top: 3px; }
+
+        /* جدول الفاتورة */
+        .table-panel { width: 43%; background: #ffffff; border: 1px solid #ddd; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; box-shadow: 0 2px 6px rgba(0,0,0,0.05); height: 100%; box-sizing: border-box; }
+        .table-header-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .items-count-badge { background: #1b4d3e; color: white; padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: bold; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 2px; }
+        th, td { border: 1px solid #e0e0e0; padding: 6px; text-align: center; font-size: 13px; }
+        th { background-color: #f1f3f5; color: #333; }
+        
+        .qty-control-btns { display: flex; gap: 3px; justify-content: center; align-items: center; }
+        .qty-btn { background: #6c757d; color: white; border: none; width: 20px; height: 20px; border-radius: 3px; font-weight: bold; cursor: pointer; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+
+        /* لوحة التحكم والأسعار */
+        .control-panel { width: 27%; background: #ffffff; border: 1px solid #ddd; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 6px rgba(0,0,0,0.05); height: 100%; box-sizing: border-box; }
+        .calc-group { margin-bottom: 6px; }
+        .calc-group label { display: block; font-weight: bold; margin-bottom: 2px; font-size: 12px; }
+        .calc-group input, .calc-group select, .calc-group .val-box { width: 100%; padding: 5px; text-align: center; font-size: 14px; font-weight: bold; box-sizing: border-box; }
+        .val-box { background: #fdfdfd; border: 1px solid #ccc; border-radius: 4px; }
+        .total-box { background: #ffe4e1; color: #d9534f; border: 1px solid #d9534f; }
+
+        .quick-btns { display: flex; gap: 2px; margin-top: 2px; flex-wrap: wrap; }
+        .q-btn { flex: 1; background: #6c757d; color: white; border: none; padding: 2px; font-size: 10px; border-radius: 2px; cursor: pointer; font-weight: bold; }
+
+        .action-btns button { width: 100%; padding: 8px; margin: 3px 0; border: none; border-radius: 4px; font-weight: bold; font-size: 13px; cursor: pointer; color: white; }
+        .btn-save-print { background: #28a745; }
+        .btn-save-noprop { background: #17a2b8; }
+        .btn-del { background: #dc3545; }
+        .btn-clear { background: #ffc107; color: #333; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-title">
+            ☕ <span>Coffee</span> <span style="color: #d4af37;">MR7</span> - نظام إدارة الكافيه الذكي
+        </div>
+        <div class="header-btns">
+            <a href="/" class="nav-btn">🏠 الرئيسية</a>
+            <a href="/invoices" class="nav-btn">📁 سجل الفواتير</a>
+            <a href="/dashboard" class="dash-btn">📊 لوحة التحكم</a>
+            <span style="font-size: 13px; background: rgba(255,255,255,0.15); padding: 5px 10px; border-radius: 4px;">👤 {{ session.get('user', 'Admin') }}</span>
+            <a href="/logout" class="logout-btn">تسجيل الخروج</a>
+        </div>
+    </header>
+
+    <div class="info-bar">
+        <div>
+            الطاولات: 
+            <span class="tables-container" id="tablesBar">
+                {% for i in range(1, 11) %}
+                    <button type="button" class="table-btn {% if tables_info.get(i|string, {}).get('status') == 'مشغولة' %}busy{% endif %} {% if i == 1 %}active{% endif %}" id="tbl-{{ i }}" onclick="switchTable('{{ i }}')">طاولة {{ i }}</button>
+                {% endfor %}
+            </span>
+            <input type="hidden" id="tableNum" value="1">
+        </div>
+        <div>رقم الفاتورة: <input type="text" id="invoiceNum" value="{{ next_inv_num }}"></div>
+        <div>اسم العميل: <input type="text" id="customerName" placeholder="اسم العميل" oninput="autoSaveCurrentTable()"></div>
+    </div>
+
+    <div class="main-container">
+        <!-- الأصناف والقائمة -->
+        <div class="menu-panel">
+            <div>
+                <h3>قائمة الأصناف</h3>
+                
+                <!-- أزرار تصفية التصنيفات (Category Tabs) -->
+                <div class="category-tabs">
+                    <button type="button" class="cat-tab active-cat" onclick="filterMenu('الكل', this)">الكل</button>
+                    <button type="button" class="cat-tab" onclick="filterMenu('مشروبات ساخنة', this)">مشروبات ساخنة</button>
+                    <button type="button" class="cat-tab" onclick="filterMenu('عصائر ومشروبات باردة', this)">عصائر ومشروبات باردة</button>
+                    <button type="button" class="cat-tab" onclick="filterMenu('مياه', this)">مياه ومياه غازية</button>
+                </div>
+
+                <div class="bestseller-box">
+                    <div>
+                        <div class="bestseller-title">⭐ الأكثر مبيعاً (اختصارات سريعة)</div>
+                        <div class="bestseller-btns" id="bestSellersContainer">
+                            {% for bs_id, bs_name, bs_price in best_sellers %}
+                                <div style="display: inline-flex; align-items: center; background: #ffc107; border-radius: 4px; overflow: hidden; margin: 2px;">
+                                    <button type="button" class="bs-btn" onclick="addItem('{{ bs_name }}', {{ bs_price }})">{{ bs_name }}</button>
+                                    <button type="button" onclick="deleteBestSeller({{ bs_id }})" style="background: #b22222; color: white; border: none; padding: 4px 6px; cursor: pointer; font-size: 10px;">×</button>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div style="border-top: 1px dashed #2e8b57; padding-top: 4px; margin-top: 4px; display: flex; gap: 3px;">
+                        <input type="text" id="newBsName" placeholder="اسم الزر" style="width: 45%; padding: 3px; font-size: 11px;">
+                        <input type="number" id="newBsPrice" placeholder="السعر" style="width: 30%; padding: 3px; font-size: 11px;">
+                        <button type="button" onclick="addBestSeller()" style="background: #2e8b57; color: white; border: none; padding: 3px; font-size: 11px; border-radius: 3px; cursor: pointer; width: 25%; font-weight: bold;">+ إضافة</button>
+                    </div>
+                </div>
+
+                <!-- شبكة الأصناف مع خاصية التصنيف -->
+                <div class="menu-items-grid" id="menuItemsGrid">
+                    {% for id, name, price, cat, avail in menu_items %}
+                        <div class="menu-card" data-category="{{ cat }}">
+                            <button type="button" class="card-main-btn" onclick="addItem('{{ name }}', {{ price }})">
+                                <span class="card-name">{{ name }}</span>
+                                <span class="card-price">{{ price }} ج.م</span>
+                            </button>
+                            <button type="button" class="card-del-btn" onclick="deleteMenuItem({{ id }})" title="حذف الصنف">×</button>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="add-item-form">
+                <input type="text" id="newItemName" placeholder="اسم الصنف الجديد">
+                <input type="number" id="newItemPrice" placeholder="السعر (ج.م)">
+                <select id="newItemCategory">
+                    <option value="مشروبات ساخنة">مشروبات ساخنة</option>
+                    <option value="عصائر ومشروبات باردة">عصائر ومشروبات باردة</option>
+                    <option value="مياه">مياه ومياه غازية</option>
+                </select>
+                <button type="button" onclick="addNewMenuItem()">+ إضافة صنف جديد للقائمة</button>
+            </div>
+        </div>
+
+        <!-- جدول طلبات الطاولة -->
+        <div class="table-panel">
+            <div class="table-header-info">
+                <h3 style="margin: 0; font-size: 15px;">تفاصيل طلبات الطاولة الحالية</h3>
+                <div>إجمالي القطع: <span id="totalPiecesBadge" class="items-count-badge">0</span></div>
+            </div>
+            <div style="flex-grow: 1; overflow-y: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>الصنف</th>
+                            <th>الكمية والتحكم</th>
+                            <th>سعر الوحدة</th>
+                            <th>الإجمالي</th>
+                        </tr>
+                    </thead>
+                    <tbody id="orderTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- الحسابات وأزرار التحكم -->
+        <div class="control-panel">
+            <div>
+                <div class="calc-group">
+                    <label>الإجمالي الفرعي:</label>
+                    <div id="subtotalVal" class="val-box">0.00</div>
+                </div>
+                
+                <div class="calc-group">
+                    <label>الخصم:</label>
+                    <input type="number" id="discount" value="0" oninput="calculateTotals(); autoSaveCurrentTable();">
+                    <div class="quick-btns">
+                        <button type="button" class="q-btn" onclick="applyDiscountPercent(5)">5%</button>
+                        <button type="button" class="q-btn" onclick="applyDiscountPercent(10)">10%</button>
+                        <button type="button" class="q-btn" onclick="applyDiscountPercent(15)">15%</button>
+                        <button type="button" class="q-btn" onclick="applyDiscountPercent(20)">20%</button>
+                        <button type="button" class="q-btn" onclick="applyDiscountPercent(50)">50%</button>
+                        <button type="button" class="q-btn" onclick="applyDiscountPercent(0)" style="background: #d9534f;">إلغاء</button>
+                    </div>
+                </div>
+
+                <div class="calc-group">
+                    <label>خدمة:</label>
+                    <input type="number" id="service" value="0" oninput="calculateTotals(); autoSaveCurrentTable();">
+                    <div class="quick-btns">
+                        <button type="button" class="q-btn" onclick="applyServicePercent(5)" style="background: #17a2b8;">5%</button>
+                        <button type="button" class="q-btn" onclick="applyServicePercent(10)" style="background: #17a2b8;">10%</button>
+                        <button type="button" class="q-btn" onclick="applyServicePercent(12)" style="background: #17a2b8;">12%</button>
+                        <button type="button" class="q-btn" onclick="applyServicePercent(15)" style="background: #17a2b8;">15%</button>
+                        <button type="button" class="q-btn" onclick="applyServicePercent(0)" style="background: #d9534f;">إلغاء</button>
+                    </div>
+                </div>
+
+                <!-- خيارات طريقة الدفع المتعددة -->
+                <div class="calc-group">
+                    <label>طريقة الدفع:</label>
+                    <select id="paymentMethod">
+                        <option value="نقداً">💵 نقداً (Cash)</option>
+                        <option value="فيزا">💳 فيزا (Visa)</option>
+                        <option value="إنستاباي">📱 إنستاباي (Instapay)</option>
+                        <option value="محفظة إلكترونية">👛 محفظة إلكترونية</option>
+                    </select>
+                </div>
+                
+                <div class="calc-group">
+                    <label>المطلوب سداده:</label>
+                    <div id="totalVal" class="val-box total-box">0.00</div>
+                </div>
+            </div>
+
+            <div class="action-btns">
+                <button type="button" class="btn-save-print" onclick="saveInvoice('printed')">حفظ / طباعة الفاتورة</button>
+                <button type="button" class="btn-save-noprop" onclick="saveInvoice('saved_only')">حفظ بدون طباعة</button>
+                <button type="button" class="btn-del" onclick="deleteItem()">حذف صنف محدد</button>
+                <button type="button" class="btn-clear" onclick="clearOrder()">مسح طلبات الطاولة</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentOrder = [];
+        let selectedRowIndex = null;
+        let currentTableNum = "1";
+
+        window.onload = function() {
+            loadTableOrder("1");
+        };
+
+        // دالة تصفية الأصناف حسب التصنيف
+        function filterMenu(category, btnElement) {
+            let cards = document.querySelectorAll('.menu-card');
+            let tabs = document.querySelectorAll('.cat-tab');
+            
+            tabs.forEach(tab => tab.classList.remove('active-cat'));
+            btnElement.classList.add('active-cat');
+
+            cards.forEach(card => {
+                let cardCat = card.getAttribute('data-category');
+                if (category === 'الكل' || cardCat === category) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        function switchTable(tableNum) {
+            saveTableStateLocally(currentTableNum, function() {
+                currentTableNum = tableNum;
+                document.getElementById("tableNum").value = tableNum;
+                
+                for(let i=1; i<=10; i++) {
+                    let btn = document.getElementById("tbl-" + i);
+                    if(btn) btn.classList.remove("active");
+                }
+                let activeBtn = document.getElementById("tbl-" + tableNum);
+                if(activeBtn) activeBtn.classList.add("active");
+
+                loadTableOrder(tableNum);
+            });
+        }
+
+        function updateTableButtonStatus(tableNum, hasItems) {
+            let btn = document.getElementById("tbl-" + tableNum);
+            if(btn) {
+                if(hasItems) {
+                    btn.classList.add("busy");
+                } else {
+                    btn.classList.remove("busy");
+                }
+            }
+        }
+
+        function saveTableStateLocally(tableNum, callback) {
+            let customerName = document.getElementById("customerName").value.trim();
+            let discount = parseFloat(document.getElementById("discount").value) || 0;
+            let service = parseFloat(document.getElementById("service").value) || 0;
+
+            let tableData = {
+                table_num: tableNum,
+                order_data: currentOrder,
+                customer_name: customerName,
+                discount: discount,
+                service: service
+            };
+
+            fetch("/save_table_order", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(tableData)
+            }).then(res => res.json()).then(data => {
+                updateTableButtonStatus(tableNum, currentOrder.length > 0);
+                if(callback) callback();
+            });
+        }
+
+        function autoSaveCurrentTable() {
+            saveTableStateLocally(currentTableNum, null);
+        }
+
+        function loadTableOrder(tableNum) {
+            fetch("/get_table_order/" + tableNum)
+            .then(res => res.json())
+            .then(data => {
+                if(data.success) {
+                    currentOrder = data.order_data || [];
+                    document.getElementById("customerName").value = data.customer_name || "";
+                    document.getElementById("discount").value = data.discount || 0;
+                    document.getElementById("service").value = data.service || 0;
+                    selectedRowIndex = null;
+                    renderTable();
+                    calculateTotals();
+                    updateTableButtonStatus(tableNum, currentOrder.length > 0);
+                }
+            });
+        }
+
+        function addItem(name, price) {
+            let existing = currentOrder.find(item => item.name === name);
+            if (existing) {
+                existing.qty += 1;
+                existing.total = existing.qty * price;
+            } else {
+                currentOrder.push({ name: name, price: price, qty: 1, total: price });
+            }
+            renderTable();
+            calculateTotals();
+            autoSaveCurrentTable();
+        }
+
+        function increaseQty(index) {
+            currentOrder[index].qty += 1;
+            currentOrder[index].total = currentOrder[index].qty * currentOrder[index].price;
+            renderTable();
+            calculateTotals();
+            autoSaveCurrentTable();
+        }
+
+        function decreaseQty(index) {
+            if (currentOrder[index].qty > 1) {
+                currentOrder[index].qty -= 1;
+                currentOrder[index].total = currentOrder[index].qty * currentOrder[index].price;
+            } else {
+                currentOrder.splice(index, 1);
+                selectedRowIndex = null;
+            }
+            renderTable();
+            calculateTotals();
+            autoSaveCurrentTable();
+        }
+
+        function renderTable() {
+            let tbody = document.getElementById("orderTableBody");
+            tbody.innerHTML = "";
+            let totalPieces = 0;
+
+            currentOrder.forEach((item, index) => {
+                totalPieces += item.qty;
+                let row = `<tr onclick="selectRow(${index})" style="cursor:pointer; ${selectedRowIndex === index ? 'background-color: #d1e7dd;' : ''}">
+                    <td>${item.name}</td>
+                    <td>
+                        <div class="qty-control-btns">
+                            <button type="button" class="qty-btn" onclick="event.stopPropagation(); decreaseQty(${index})">-</button>
+                            <span style="font-weight: bold; min-width: 20px; display: inline-block;">${item.qty}</span>
+                            <button type="button" class="qty-btn" onclick="event.stopPropagation(); increaseQty(${index})">+</button>
+                        </div>
+                    </td>
+                    <td>${item.price.toFixed(2)}</td>
+                    <td>${item.total.toFixed(2)}</td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+
+            document.getElementById("totalPiecesBadge").innerText = totalPieces;
+        }
+
+        function selectRow(index) {
+            selectedRowIndex = index;
+            renderTable();
+        }
+
+        function deleteItem() {
+            if (selectedRowIndex !== null) {
+                currentOrder.splice(selectedRowIndex, 1);
+                selectedRowIndex = null;
+                renderTable();
+                calculateTotals();
+                autoSaveCurrentTable();
+            } else {
+                alert("الرجاء اختيار صنف من الجدول للحذف");
+            }
+        }
+
+        function clearOrder() {
+            if (confirm("هل أنت متأكد من مسح جميع طلبات هذه الطاولة؟")) {
+                currentOrder = [];
+                selectedRowIndex = null;
+                renderTable();
+                calculateTotals();
+                document.getElementById("discount").value = 0;
+                document.getElementById("service").value = 0;
+                document.getElementById("customerName").value = "";
+                autoSaveCurrentTable();
+            }
+        }
+
+        function calculateTotals() {
+            let subtotal = currentOrder.reduce((sum, item) => sum + item.total, 0);
+            let discount = parseFloat(document.getElementById("discount").value) || 0;
+            let service = parseFloat(document.getElementById("service").value) || 0;
+            let total = subtotal - discount + service;
+            if (total < 0) total = 0;
+
+            document.getElementById("subtotalVal").innerText = subtotal.toFixed(2);
+            document.getElementById("totalVal").innerText = total.toFixed(2);
+        }
+
+        function applyDiscountPercent(percent) {
+            let subtotal = currentOrder.reduce((sum, item) => sum + item.total, 0);
+            if (percent === 0) {
+                document.getElementById("discount").value = 0;
+            } else {
+                let discVal = (subtotal * percent) / 100;
+                document.getElementById("discount").value = discVal.toFixed(2);
+            }
+            calculateTotals();
+            autoSaveCurrentTable();
+        }
+
+        function applyServicePercent(percent) {
+            let subtotal = currentOrder.reduce((sum, item) => sum + item.total, 0);
+            if (percent === 0) {
+                document.getElementById("service").value = 0;
+            } else {
+                let servVal = (subtotal * percent) / 100;
+                document.getElementById("service").value = servVal.toFixed(2);
+            }
+            calculateTotals();
+            autoSaveCurrentTable();
+        }
+
+        function addNewMenuItem() {
+            let name = document.getElementById("newItemName").value.trim();
+            let price = document.getElementById("newItemPrice").value;
+            let category = document.getElementById("newItemCategory").value;
+            if (!name || !price) {
+                alert("يرجى إدخال اسم الصنف والسعر صحيحاً!");
+                return;
+            }
+
+            let formData = new URLSearchParams();
+            formData.append("name", name);
+            formData.append("price", price);
+            formData.append("category", category);
+
+            fetch("/add_menu_item", {
+                method: "POST",
+                body: formData
+            }).then(res => res.json()).then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert("حدث خطأ أثناء إضافة الصنف");
+                }
+            });
+        }
+
+        function deleteMenuItem(itemId) {
+            if (confirm("هل تريد حذف هذا الصنف نهائياً من القائمة؟")) {
+                fetch("/delete_menu_item/" + itemId, {
+                    method: "POST"
+                }).then(res => res.json()).then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert("حدث خطأ أثناء الحذف");
+                    }
+                });
+            }
+        }
+
+        function addBestSeller() {
+            let name = document.getElementById("newBsName").value.trim();
+            let price = document.getElementById("newBsPrice").value;
+            if (!name || !price) {
+                alert("يرجى إدخال اسم الزر والسعر صحيحاً!");
+                return;
+            }
+            let formData = new URLSearchParams();
+            formData.append("name", name);
+            formData.append("price", price);
+
+            fetch("/add_best_seller", {
+                method: "POST",
+                body: formData
+            }).then(res => res.json()).then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert("حدث خطأ أثناء إضافة الزر السريع");
+                }
+            });
+        }
+
+        function deleteBestSeller(bsId) {
+            if (confirm("هل تريد حذف هذا الزر السريع من قائمة الأكثر مبيعاً؟")) {
+                fetch("/delete_best_seller/" + bsId, {
+                    method: "POST"
+                }).then(res => res.json()).then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert("حدث خطأ أثناء الحذف");
+                    }
+                });
+            }
+        }
+
+        function saveInvoice(status) {
+            if (currentOrder.length === 0) {
+                alert("لا توجد أصناف في الفاتورة للحفظ!");
+                return;
+            }
+
+            let subtotal = currentOrder.reduce((sum, item) => sum + item.total, 0);
+            let discount = parseFloat(document.getElementById("discount").value) || 0;
+            let service = parseFloat(document.getElementById("service").value) || 0;
+            let total = subtotal - discount + service;
+            let customerName = document.getElementById("customerName").value.trim() || "غير محدد";
+            let paymentMethod = document.getElementById("paymentMethod").value;
+
+            let invoiceData = {
+                invoice_num: document.getElementById("invoiceNum").value,
+                table_num: currentTableNum,
+                customer_name: customerName,
+                subtotal: subtotal,
+                discount: discount,
+                service: service,
+                total: total,
+                payment_method: paymentMethod,
+                print_status: status
+            };
+
+            fetch("/save_invoice", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(invoiceData)
+            }).then(res => res.json()).then(data => {
+                if (data.success) {
+                    if (status === 'printed') {
+                        alert("☕ تم حفظ الفاتورة وطباعتها بنجاح (" + paymentMethod + ") للطاولة رقم " + currentTableNum);
+                    } else {
+                        alert("💾 تم حفظ الفاتورة بدون طباعة بنجاح (" + paymentMethod + ")");
+                    }
+                    currentOrder = [];
+                    renderTable();
+                    calculateTotals();
+                    document.getElementById("discount").value = 0;
+                    document.getElementById("service").value = 0;
+                    document.getElementById("customerName").value = "";
+                    
+                    let invInput = document.getElementById("invoiceNum");
+                    invInput.value = parseInt(invInput.value) + 1;
+
+                    loadTableOrder(currentTableNum);
+                } else {
+                    alert("❌ خطأ: " + data.error);
+                }
+            });
+        }
+    </script>
+</body>
+</html>
